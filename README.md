@@ -293,3 +293,39 @@ openapi-generator-cli generate -i v3/api-docs -g python -o sdk/python
 # TypeScript
 openapi-generator-cli generate -i v3/api-docs -g typescript-fetch -o sdk/ts
 ```
+
+
+## File Uploads
+
+automotive-skills-suite stores user files in S3-compatible object storage.
+
+### Configure
+```yaml
+repo:
+  storage:
+    provider: s3  # or local, gcs, azure
+    bucket: automotive-skills-suite-user-files
+    region: us-east-1
+    # Credentials via IAM role or env vars
+```
+
+### Upload
+```java
+@Autowired private StorageService storage;
+
+StoredFile file = storage.upload(UploadRequest.builder()
+    .bucket("automotive-skills-suite-user-files")
+    .key(userId + "/" + filename)
+    .contentType(contentType)
+    .content(inputStream)
+    .visibility(Visibility.PRIVATE)  # or PUBLIC
+    .build());
+
+return file.getPublicUrl();  # or generate signed URL for private
+```
+
+### Signed URL for private files
+```java
+String url = storage.sign("automotive-skills-suite-user-files", userId + "/doc.pdf", Duration.ofMinutes(15));
+// → https://bucket.s3.amazonaws.com/user-42/doc.pdf?X-Amz-Signature=...
+```
